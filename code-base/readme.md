@@ -1,136 +1,88 @@
-# ServiceBoard Legacy Codebase
+# ServiceBoard API
 
-ServiceBoard is a legacy-style service operations API for managing customer accounts, sites, internal users, and field-service work orders.
+ServiceBoard is an Express/PostgreSQL API for customer accounts, service sites, internal staff, and field-service work orders.
 
-This codebase is intentionally designed to feel like something you inherited from a previous team:
+This directory contains the runnable application for the ServiceBoard maintenance assignment. The API reference describes the snapshot as it currently behaves; the root requirements define the target behavior.
+
+## Application Style
 
 - CommonJS modules
 - Express 4
-- handwritten SQL with `pg`
-- JSON Schema validation
-- mixed documentation depth
-- good baseline tests, plus clear technical debt and authorization gaps
+- handwritten SQL through `pg`
+- JSON Schema request validation
+- Jest and Supertest against a real PostgreSQL test database
+- route, model, middleware, and schema separation
 
-The goal is not to modernize the stack. The goal is to extend and harden an older backend responsibly.
+The application remains on Node 20 and an older Express/CommonJS style. Node 20 is end-of-life and retained as an inherited project constraint; that risk should be documented rather than hidden.
 
-## What Is Already Here
+## Current Surface
 
-- JWT auth with role information in the token payload
+- JWT authentication
 - accounts CRUD
-- users CRUD
-- sites read endpoints
-- work-orders CRUD
-- PostgreSQL schema for accounts, users, sites, work orders, notes, and work-order events
-- transactional test harness with representative seed data
-- bootstrap SQL plus incremental migrations
-- Docker and GitHub Actions artifacts
-- maintainer docs, handoff notes, backlog, and API reference
+- internal users CRUD
+- site reads
+- work-order CRUD
+- `/health` and database-backed `/ready` checks
+- deprecated read-only `/tickets` compatibility routes
+- schema support for work-order notes and operational events
+- bootstrap SQL, incremental migrations, seed data, and local scripts
 
-## What Is Intentionally Wrong or Incomplete 
-
-- authorization is still too loose across much of the app
-- inactive users can still authenticate
-- account filtering is documented but not implemented
-- work-order filtering is documented but not implemented
-- work-order notes and status-transition workflow are not exposed yet
-- account detail enrichment is missing
-- there is no audit-log behavior using `work_order_events`
-
-## Why This Repo Matters
-
-The codebase already has enough working code that the right move is not "rewrite everything." The real work is:
-
-- tighten RBAC
-- extend relational queries carefully
-- add workflow rules without breaking existing behavior
-- improve docs, tests, and developer experience without causing churn
-
-That is exactly the maintenance story many backend projects fail to show clearly.
-
-## Quick Demo Credentials
-
-The test harness and seed data use these example internal users:
-
-- `admin1 / password1`
-- `manager1 / password1`
-- `dispatcher1 / password1`
-- `tech1 / password1`
-- `tech2 / password2`
-- `inactive1 / password1`
-
-Use these only for local demo/dev purposes.
-
-## Quick Demo Flow
-
-1. Authenticate with `POST /auth/token`
-2. List accounts with `GET /accounts`
-3. Inspect sites with `GET /sites`
-4. List work orders with `GET /work-orders`
-5. Confirm the health check with `GET /health`
+Treat the code, tests, API reference, handoff, and backlog as separate evidence sources. They may not describe exactly the same future state.
 
 ## Project Layout
 
-- `app.js`: app wiring and global middleware
-- `models/`: data-access and query logic
-- `routes/`: route handlers and request validation
+- `app.js`: Express wiring and global middleware
+- `server.js`: process entry point
+- `routes/`: HTTP handling and request validation
+- `models/`: SQL and data-level behavior
+- `middleware/`: cross-cutting authentication behavior
 - `schemas/`: JSON Schema request contracts
-- `docs/`: maintainer notes, architecture context, API reference, backlog, and handoff material
-- `migrations/`: incremental SQL changes showing how the data model evolved
+- `migrations/`: upgrade SQL retained alongside the canonical bootstrap schema
+- `docs/`: current API, architecture, compatibility, testing, and operational notes
+- `_testCommon.js`: representative fixtures and test isolation helpers
 
-## Related Docs
+## Prerequisites
 
-- [docs/api-reference.md](./docs/api-reference.md)
-- [docs/architecture.md](./docs/architecture.md)
-- [docs/compatibility-notes.md](./docs/compatibility-notes.md)
-- [docs/runbook.md](./docs/runbook.md)
-- [docs/testing-strategy.md](./docs/testing-strategy.md)
-- [docs/handoff.md](./docs/handoff.md)
-- [docs/legacy-notes.md](./docs/legacy-notes.md)
-- [docs/backlog.md](./docs/backlog.md)
-- [docs/roadmap.md](./docs/roadmap.md)
-- [CHANGELOG.md](./CHANGELOG.md)
-- [docs/serviceboard.postman_collection.json](./docs/serviceboard.postman_collection.json)
+- Node.js 20
+- PostgreSQL and the `psql` client
+- a local PostgreSQL role that can create the `serviceboard` and `serviceboard_test` databases
+- `curl` for the smoke script
 
-## Setup
+## Fresh-Clone Setup
 
-Local development expects a gitignored `.env` file. This repo includes
-`.env.example` as the committed template and a local `.env` for this machine.
-The app fails fast if `SECRET_KEY` is missing.
-
-Required local variables:
-
-```env
-PORT=3002
-SECRET_KEY=your-local-dev-secret
-DATABASE_URL=postgresql:///serviceboard
-TEST_DATABASE_URL=postgresql:///serviceboard_test
-```
-
-Create the databases:
+From this `code-base` directory:
 
 ```bash
-psql < serviceboard.sql
-```
-
-Or use the helper script:
-
-```bash
+cp .env.example .env
+npm ci
 npm run db:setup
+npm test
 ```
 
-Or bootstrap everything in one shot:
+`npm run db:setup` is a destructive local-development command. It drops and recreates both ServiceBoard databases; never point these variables at shared or production data.
+
+The equivalent helper performs environment-file creation, dependency installation, database setup, and the baseline suite:
 
 ```bash
 ./scripts/bootstrap.sh
 ```
 
-Install dependencies:
+Review the newly created `.env` before using it outside isolated local development.
 
-```bash
-npm install
+## Environment
+
+```env
+PORT=3002
+SECRET_KEY=replace-me
+DATABASE_URL=postgresql:///serviceboard
+TEST_DATABASE_URL=postgresql:///serviceboard_test
 ```
 
-Run the tests:
+The app fails fast when `SECRET_KEY` is missing.
+
+## Local Commands
+
+Run the suite:
 
 ```bash
 npm test
@@ -148,16 +100,45 @@ Start the API:
 npm run dev
 ```
 
-The default port is `3002`. The basic health endpoint is `GET /health`.
-The database-backed readiness endpoint is `GET /ready`.
+In a second terminal, verify liveness and database readiness:
 
-## Project Framing
+```bash
+./scripts/smoke.sh
+```
 
-If you finish this project well, the repo demonstrates:
+The default base URL is `http://localhost:3002`.
 
-- ability to work in an older Express codebase
-- comfort with JWT auth and RBAC
-- relational modeling and SQL query work
-- workflow/state-transition thinking
-- respect for docs, tests, and incremental delivery
-- comfort maintaining compatibility shims while moving the codebase forward
+## Development Seed Credentials
+
+After `npm run db:setup`, these seeded users all use `password1`:
+
+- `admin1` (`admin`)
+- `manager1` (`manager`)
+- `dispatcher1` (`dispatcher`)
+- `tech1` (`technician`)
+- `tech2` (`technician`)
+- `inactive1` (`technician`, inactive)
+
+Use them only against the local seed database.
+
+## Quick Baseline Walkthrough
+
+1. Authenticate through `POST /auth/token`.
+2. Read `GET /accounts` and `GET /accounts/:handle`.
+3. Inspect `GET /sites` and `GET /sites/:id`.
+4. Read `GET /work-orders` and `GET /work-orders/:id`.
+5. Compare `/work-orders` with the deprecated `/tickets` compatibility responses.
+6. Confirm `/health` and `/ready` return successful checks.
+
+## Maintainer Documentation
+
+- [API reference](./docs/api-reference.md): inherited behavior as currently implemented
+- [Architecture](./docs/architecture.md): code and data boundaries
+- [Compatibility notes](./docs/compatibility-notes.md): frozen `/tickets` contract
+- [Handoff](./docs/handoff.md): product and operational context
+- [Backlog](./docs/backlog.md): stakeholder work-item index
+- [Testing strategy](./docs/testing-strategy.md): current test harness and contract
+- [Runbook](./docs/runbook.md): local operation and troubleshooting
+- [Changelog](./CHANGELOG.md): inherited release notes and current project changes
+
+The authoritative target contract is [the root requirements](../requirements.md).

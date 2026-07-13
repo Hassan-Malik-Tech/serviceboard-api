@@ -1,61 +1,65 @@
 # Testing Strategy
 
-The project uses a split testing strategy that mirrors a common Express/Postgres backend pattern.
+This document describes the inherited test contract. Target acceptance coverage is defined in the root requirements.
+
+## Baseline Principle
+
+The complete inherited suite should pass before maintenance work begins. A passing baseline test records current behavior; it does not necessarily endorse that behavior as secure or final.
+
+When a ticket intentionally changes a contract:
+
+1. identify the tests that characterize the old behavior
+2. add missing negative or edge coverage
+3. change the implementation and expected contract together
+4. rerun unaffected regression and compatibility tests
 
 ## Model Tests
 
-Model tests:
+Model tests use the real PostgreSQL test database to verify SQL, persisted state, ordering, errors, and returned data shapes.
 
-- hit the real test database
-- verify actual SQL behavior
-- check persisted rows and returned shapes
-- are responsible for query correctness
-
-Examples:
+Current examples:
 
 - `models/account.test.js`
 - `models/user.test.js`
 - `models/site.test.js`
 - `models/workOrder.test.js`
 
-## Helper Tests
-
-Pure helpers deserve direct coverage when several models depend on them.
-
-Examples:
-
-- `helpers/sql.test.js`
-
 ## Route Tests
 
-Route tests:
+Route tests use Supertest against the Express app. They focus on request validation, authentication, authorization, HTTP status, response envelopes, and public field names.
 
-- use Supertest against the Express app
-- verify auth behavior, validation, status codes, and response bodies
-- should not re-test every low-level SQL detail already covered by model tests
+They should not duplicate every low-level query assertion already owned by model tests.
 
-Examples:
+## Helper Tests
 
-- `routes/auth.test.js`
-- `routes/accounts.test.js`
-- `routes/sites.test.js`
-- `routes/users.test.js`
-- `routes/workOrders.test.js`
+Shared helpers have direct coverage when several models depend on their exact output. `helpers/sql.test.js` protects placeholder numbering, column mapping, value ordering, and empty-update behavior.
 
-## Transaction Pattern
+## Test Isolation
 
-The shared test harness:
+For each suite, `_testCommon.js`:
 
-- seeds representative data in `commonBeforeAll`
-- starts a transaction in `commonBeforeEach`
-- rolls back after each test in `commonAfterEach`
+- truncates and seeds representative data in `commonBeforeAll`
+- begins a transaction before each test
+- rolls back after each test
+- closes that suite's database client after all tests
 
-This keeps tests isolated without rebuilding the entire database for every single test.
+Jest runs in-band because suites use a shared local test database and global client pattern.
 
-## What Still Needs Tests
+## Compatibility Tests
 
-- role-based authorization once middleware is hardened
-- account filtering
-- work-order filtering
-- status-transition workflow
-- note creation and event logging
+`routes/tickets.test.js` is characterization coverage for the frozen compatibility API. Before changing shared work-order listing or detail behavior, expand those tests to cover the complete legacy envelope, field projection, ordering, headers, and unpaginated behavior.
+
+## Transaction Tests
+
+The root requirements define the transaction and rollback acceptance criteria. Any added transaction tests must coexist safely with the outer transaction used by the inherited test harness.
+
+## Completion Verification
+
+Run focused tests during development, then recreate the test database and run:
+
+```bash
+npm test
+npm run test:coverage
+```
+
+Review branch coverage for authorization and workflow decisions rather than relying only on an aggregate percentage.

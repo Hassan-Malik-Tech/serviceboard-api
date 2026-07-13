@@ -1,5 +1,7 @@
 # API Reference
 
+> **Inherited baseline contract.** This document records the application as currently implemented. It is not the target contract in the root requirements. Update it only when implemented behavior changes.
+
 This document summarizes the current endpoints and the most important request/response shapes.
 
 Base URL for local development:
@@ -84,7 +86,7 @@ Current behavior:
 
 - requires login
 - returns all accounts
-- filtering is documented in code and requirements, but not implemented yet
+- query parameters do not currently filter the result
 
 Response:
 
@@ -120,9 +122,7 @@ Request:
 
 ### `GET /accounts/:handle`
 
-Response today returns the flat account object.
-
-Future work should enrich this with sites and recent work orders.
+The current response returns only the flat account object.
 
 ### `PATCH /accounts/:handle`
 
@@ -259,7 +259,7 @@ Current behavior:
 
 - requires login
 - returns all work orders ordered by newest first
-- filtering is documented but not implemented yet
+- query parameters do not currently filter the result
 
 Response:
 
@@ -304,7 +304,7 @@ Request:
 
 Returns full work-order detail.
 
-Notes and timeline/event history are intentionally not exposed yet.
+The current detail response does not include notes or event history.
 
 ### `PATCH /work-orders/:id`
 
@@ -335,11 +335,9 @@ Response:
 
 ## Authorization Status
 
-Current behavior is intentionally too permissive.
+Current authorization is broadly based on whether a caller is logged in.
 
 Many write routes are only protected by "logged in."
-
-That is a deliberate part of the project brief, not an accident.
 
 ## Compatibility Alias
 
@@ -355,7 +353,7 @@ Response headers:
 
 ### `GET /tickets/:id`
 
-Deprecated compatibility alias for `GET /work-orders/:id`.
+Deprecated compatibility alias for `GET /work-orders/:id` used by an older internal client.
 
 These endpoints preserve the older `ticket` / `tickets` response keys for one remaining internal client.
 

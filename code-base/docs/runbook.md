@@ -1,56 +1,75 @@
-# Runbook
+# Local Runbook
 
-## Common Local Commands
+Run commands from the `code-base` directory.
 
-Before starting local development, make sure your `.env` exists and that it
-matches the expected local PostgreSQL database names. The app will fail fast if
-`SECRET_KEY` is missing.
+## Prerequisites
 
-Install dependencies:
+- Node.js 20
+- PostgreSQL and `psql`
+- permission to create local databases
+- `curl` for smoke checks
 
-```bash
-npm install
-```
-
-Create or recreate the development and test databases:
+## First Setup
 
 ```bash
+cp .env.example .env
+npm ci
 npm run db:setup
-```
-
-Run the test suite:
-
-```bash
 npm test
 ```
 
-Start the API:
+`npm run db:setup` is destructive. It drops and recreates the local `serviceboard` and `serviceboard_test` databases and stops on the first SQL error. Never aim these environment variables at shared data.
+
+The helper below performs the same baseline preparation and creates `.env` from the example when missing:
+
+```bash
+./scripts/bootstrap.sh
+```
+
+## Start And Check The API
+
+Start the server:
 
 ```bash
 npm run dev
 ```
 
-Run the smoke script:
+From a second terminal:
 
 ```bash
 ./scripts/smoke.sh
 ```
 
-## Basic Checks
+- `GET /health` verifies that the process is serving requests.
+- `GET /ready` verifies that the API can query PostgreSQL.
 
-- `GET /health` verifies the process is serving requests.
-- `GET /ready` verifies the API can still reach PostgreSQL.
+## Verification Commands
+
+```bash
+npm test
+npm run test:coverage
+npm audit
+```
+
+Assess dependency advisories before changing versions. Do not use a forced major upgrade as an automatic fix.
 
 ## Troubleshooting
 
-If requests fail with database connection issues:
+If configuration fails at startup:
+
+- confirm `.env` exists
+- confirm `SECRET_KEY` is non-empty
+- compare database variables with `.env.example`
+
+If database setup fails:
 
 - verify PostgreSQL is running
-- verify the `serviceboard` and `serviceboard_test` databases exist
-- rerun `npm run db:setup`
-- confirm your local socket or connection-string settings match the environment
+- verify the current local role can create and drop databases
+- confirm the `psql` client is installed
+- rerun `npm run db:setup` from this directory
 
-If the app fails immediately on startup:
+If tests hang or interfere with one another:
 
-- confirm your `.env` exists
-- confirm `SECRET_KEY` is set to a non-empty value
+- use the provided in-band test scripts
+- confirm no separate process is using `serviceboard_test`
+- recreate the test database before retrying

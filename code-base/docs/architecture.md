@@ -1,43 +1,61 @@
 # Architecture Notes
 
-ServiceBoard follows a deliberately old-school Express API structure:
+This document describes the inherited application structure. The target behavior is defined separately in the root requirements.
 
-- `routes/` own HTTP concerns, request validation, and response shapes
-- `models/` own SQL and data-level business logic
-- `middleware/` owns cross-cutting auth behavior
-- `schemas/` define request payload contracts
+## Runtime And Application Style
 
-## Current Domain
+- frozen Node 20 runtime
+- CommonJS modules
+- Express 4
+- PostgreSQL through handwritten `pg` queries
+- JSON Schema request validation
+- Jest and Supertest with a real test database
+
+Keeping this style and runtime is an assignment constraint. Node 20 is end-of-life at the project snapshot and should be recorded as inherited operational risk. Compatible dependency patches are still allowed; old architecture does not require ignoring known package advisories.
+
+## Code Boundaries
+
+- `routes/` owns HTTP parsing, schema validation, status codes, and response envelopes.
+- `models/` owns SQL and data-level behavior.
+- `middleware/` owns cross-cutting authentication and authorization.
+- `schemas/` defines accepted JSON request bodies.
+- `helpers/` contains shared behavior with multiple callers.
+
+## Domain
 
 - **Accounts**: customer organizations receiving service
-- **Sites**: physical locations tied to accounts
-- **Users**: internal staff with roles (`technician`, `dispatcher`, `manager`, `admin`)
-- **Work Orders**: service tickets linked to a site
-- **Work Order Notes**: activity notes on a work order
-- **Work Order Events**: intended audit/history table, not fully used yet
+- **Sites**: physical locations belonging to accounts
+- **Users**: internal staff with technician, dispatcher, manager, or admin roles
+- **Work Orders**: service work linked to a site
+- **Work Order Notes**: chronological staff notes
+- **Work Order Events**: operational history rows
 
 ## Current Route Surface
 
 - `POST /auth/token`
 - `POST /auth/register`
-- `GET|POST|PATCH|DELETE /accounts`
-- `GET /sites`
-- `GET /sites/:id`
-- `GET|POST|PATCH|DELETE /users`
-- `GET|POST|PATCH|DELETE /work-orders`
+- account CRUD under `/accounts`
+- site reads under `/sites`
+- user CRUD under `/users`
+- work-order CRUD under `/work-orders`
+- deprecated ticket reads under `/tickets`
 - `GET /health`
+- `GET /ready`
 
-## Inherited Constraints
+The API reference records the exact current behavior and envelopes.
 
-- The team decided not to rewrite to a framework or ORM.
-- JWTs already contain role information, and you are expected to use that for authorization decisions.
-- Tests are part of the maintainability contract. New features should continue the model-vs-route testing split already in place.
-- The monolithic `serviceboard.sql` bootstrap remains because new developers still use it, even though migrations now exist too.
+## Database Access
 
-## Design Intent
+`db.js` currently exports one connected `pg.Client`, and models issue queries through it. The test harness uses the same interface to wrap individual tests in transactions. The baseline has no separate per-operation transaction owner.
 
-This project is meant to feel like a backend you inherited mid-stream:
+The root requirements define the target transaction guarantees and the allowed scope of any database-plumbing change.
 
-- broad enough to require understanding relationships
-- small enough to finish without becoming a six-week build
-- opinionated enough that careless rewrites would obviously be the wrong move
+## Schema Evolution
+
+`serviceboard-schema.sql` is the canonical schema for a new database. `serviceboard.sql` creates local development and test databases, applies the canonical schema, and then runs retained upgrade migrations. Some overlap is expected because the migrations also describe how an older installation would reach the snapshot state.
+
+New schema changes must be represented in both the fresh-install path and an incremental migration.
+
+## Compatibility Boundary
+
+The `dispatch-console-v1` consumer still uses `/tickets`. Its response envelopes, field projections, ordering, and headers are frozen even when `/work-orders` evolves. See `compatibility-notes.md`.

@@ -1,46 +1,33 @@
 # Maintainer Handoff
 
-This note simulates the kind of context a new developer might receive when taking over the API.
+**Snapshot date:** April 18, 2026
 
 ## Product Context
 
-ServiceBoard is an internal dispatch API used by operations staff to:
+ServiceBoard is an internal dispatch API used by operations staff to manage customer accounts, view service sites, administer staff, and coordinate field work orders.
 
-- manage customer accounts
-- view active service sites
-- manage internal staff users
-- create and track work orders
+The route layer and database did not evolve at the same pace. Operations reports that some documented search controls do not affect results, permission behavior varies between screens, and work-order notes visible in internal planning are not available through the API.
 
-The frontend currently relies on a subset of this API. Several tables were added ahead of full product rollout, so parts of the schema are ahead of the route layer.
+## Known Consumers
 
-## Current Pain Points
+The current dispatch UI uses `/accounts`, `/sites`, `/users`, and `/work-orders`.
 
-- role checks are incomplete
-- inactive staff accounts are not blocked at login
-- account/work-order filtering never got finished
-- note and event history support exists in the schema but not in the routes
-- account detail responses are too shallow for dispatch dashboards
-- the legacy `tickets` alias still exists for backward compatibility with the older dispatch-console-v1 client
+One older client, `dispatch-console-v1`, still calls read-only `/tickets` routes and depends on their old response keys. Its replacement was delayed. Do not assume that changing a shared model leaves that compatibility surface unchanged.
 
-## What To Be Careful About
+## Repository Context
 
-- do not rewrite the stack just because it is old
-- do not move business logic into routes
-- keep SQL changes incremental and test-backed
-- preserve existing response shapes unless you intentionally document a breaking change
+- Repository history begins with the version 1.2.0 import; earlier Git history is not available.
+- The changelog summarizes the known releases before that import.
+- The API reference describes current behavior more reliably than inline future-facing comments.
+- The bootstrap schema and retained migrations overlap because new installations and upgrades used different paths.
+- Existing tests are considered part of the maintenance contract, even when a test captures behavior scheduled to change.
 
-## Suggested First Tasks
+## Operational Symptoms
 
-1. review the shared SQL helper and current response shapes before changing behavior
-2. add role-aware middleware
-3. harden accounts and users routes
-4. block inactive-user token creation
-5. implement account filtering
-6. implement work-order filtering
+- Staff access is broader than operations expects.
+- Inactive accounts have inconsistent authentication behavior.
+- Dispatch lists cannot reliably narrow large result sets.
+- Work-order state changes have no dependable operational history.
+- Account detail requires several client requests.
 
-## Team Expectations
-
-- small, reviewable changes
-- solid tests
-- clear docstrings
-- no unnecessary framework churn
+These symptoms are initial reports, not a complete technical audit. Verify them and record any additional risks supported by the code, tests, data, or documentation.

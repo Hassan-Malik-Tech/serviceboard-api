@@ -1,30 +1,41 @@
 # ServiceBoard Legacy
 
-ServiceBoard Legacy is a deliberately older-style backend project built to showcase one specific skill well: extending an inherited API without rewriting it.
+ServiceBoard is an inherited Express/PostgreSQL maintenance assignment. The repository starts with a functioning internal service-operations API that must be assessed, hardened, and extended without replacing its architecture.
 
-This folder contains:
+## Project Status
 
-- [requirements.md](./requirements.md): the project brief and target outcomes
-- [code-base](./code-base): the actual legacy-style backend codebase
+The inherited application is runnable and its existing test suite is green. The maintenance work in `requirements.md` has not yet been implemented.
 
-## Why This Project Exists
+## Objective
 
-This repo is designed to complement a modern flagship backend project.
+Maintain and extend an existing backend while preserving its established contracts and technical constraints. The work includes authorization hardening, relational filtering, pagination, work-order workflow rules, transactional event history, testing, and operational documentation.
 
-The intended project story is:
+## Project Structure
 
-- one project shows greenfield architecture and modern backend choices
-- ServiceBoard shows that you can read, maintain, harden, and extend an older Express/Postgres codebase with discipline
-
-## What Makes It A Strong Project
-
-- older Express/CommonJS/manual-SQL stack
-- real relational domain with accounts, sites, users, work orders, notes, and event history
-- intentional authorization debt and unfinished features
-- tests, migrations, Docker, CI, and maintainer docs
-- enough complexity to show backend ability without becoming a giant monolith
+- [requirements.md](./requirements.md): target behavior and acceptance criteria
+- [code-base](./code-base): runnable inherited application
+- [code-base/readme.md](./code-base/readme.md): setup and local operation
+- [code-base/docs/api-reference.md](./code-base/docs/api-reference.md): current API behavior
+- [code-base/docs/architecture.md](./code-base/docs/architecture.md): current code and data boundaries
+- [code-base/docs/handoff.md](./code-base/docs/handoff.md): product and operational context
+- [code-base/docs/compatibility-notes.md](./code-base/docs/compatibility-notes.md): frozen legacy-client contract
 
 ## Start Here
 
-- Read [requirements.md](./requirements.md)
-- Then open [code-base/readme.md](./code-base/readme.md)
+1. Set up and run the application from `code-base`.
+2. Read the handoff, architecture, API reference, tests, schema, seed data, and migrations.
+3. Record the current route behavior, compatibility constraints, and technical risks.
+4. Read [requirements.md](./requirements.md) and create a delivery plan.
+5. Implement the requirements in small, test-backed changes.
+
+## Inherited Constraints
+
+- Node 20
+- CommonJS
+- Express 4
+- handwritten PostgreSQL queries through `pg`
+- JSON Schema validation
+- Jest and Supertest
+- read-only `/tickets` compatibility routes
+
+Node 20 is end-of-life and remains the project's current runtime. Document the risk, but do not perform a runtime migration as part of the current requirements.

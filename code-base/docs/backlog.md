@@ -1,24 +1,16 @@
-# Backlog
+# Inherited Backlog
 
-These are the highest-value follow-up tickets for the current codebase.
+This is a stakeholder work-item index, not a complete technical audit. The root requirements contain authoritative acceptance criteria. Status should be updated by the maintainer.
 
-## P1
+| ID | Priority | Outcome | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| SB-101 | P1 | Align account, user, and work-order access with the approved role policy | baseline characterization | Ready |
+| SB-102 | P1 | Close inactive-user and staff-provisioning authentication gaps | SB-101 | Ready |
+| SB-201 | P1 | Make account and work-order filtering reliable | baseline characterization | Ready |
+| SB-202 | P2 | Add bounded pagination and filtered totals | SB-201 | Ready |
+| SB-301 | P1 | Enforce the work-order status workflow with durable events | transaction design | Ready |
+| SB-302 | P2 | Expose authenticated work-order notes with durable events | transaction design | Ready |
+| SB-401 | P2 | Return account sites and recent active work in one detail response | SB-201 | Ready |
+| SB-501 | P2 | Verify query support, setup, docs, dependencies, and handoff quality | core tickets | Ready |
 
-- Harden authorization so role checks match the actual business rules.
-- Block inactive users from receiving tokens.
-- Implement account filtering with route validation and dynamic SQL.
-- Implement work-order filtering with route validation and dynamic SQL.
-
-## P2
-
-- Add `PATCH /work-orders/:id/status` with valid transition rules.
-- Expose note creation at `POST /work-orders/:id/notes`.
-- Write `work_order_events` rows for status changes and note creation.
-- Enrich `GET /accounts/:handle` with sites and recent work orders.
-
-## P3
-
-- Add pagination metadata to list endpoints.
-- Review indexes after filtering is implemented.
-- Produce stronger public-facing API docs or a more complete Postman collection.
-- Add dashboard-style summary endpoints for operational reporting.
+The maintainer should add their own audit findings as separate work items instead of silently expanding these tickets.
